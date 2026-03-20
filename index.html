@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Farmer AI - Disease Detection</title>
+    <style>
+        :root {
+            --primary-color: #2e7d32; /* Green */
+            --secondary-color: #f1f8e9;
+            --accent-color: #ff6f00;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: var(--text-color);
+        }
+
+        /* Header */
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        header h1 { margin: 0; font-size: 1.5rem; }
+        header p { margin: 5px 0 0; font-size: 0.9rem; opacity: 0.9; }
+
+        /* Container */
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Sections */
+        .section {
+            margin-bottom: 25px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: var(--secondary-color);
+        }
+
+        h2 { color: var(--primary-color); font-size: 1.2rem; margin-top: 0; }
+
+        /* Upload Area */
+        .upload-area {
+            border: 2px dashed var(--primary-color);
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 8px;
+            background: white;
+        }
+        
+        .upload-area:hover { background-color: #e8f5e9; }
+
+        #imagePreview {
+            max-width: 100%;
+            max-height: 200px;
+            margin-top: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        /* Voice Assistant */
+        .voice-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .voice-btn.listening {
+            background-color: #d32f2f;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(211, 47, 47, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0); }
+        }
+
+        /* AI Analysis Button */
+        .analyze-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            font-size: 1.1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        /* Results Section */
+        #resultSection { display: none; }
+        
+        .result-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 5px solid var(--accent-color);
+        }
+
+        .pesticide-tag {
+            background-color: #e0f2f1;
+            color: #00695c;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            margin-right: 5px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+
+        /* Store Locator */
+        .store-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .store-item:last-child { border-bottom: none; }
+        .store-name { font-weight: bold; }
+        .store-dist { color: #666; font-size: 0.9rem; }
+        .btn-call {
+            background-color: var(--primary-color);
+            color: white;
+            text-decoration: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        /* Expert Chat */
+        .expert-btn {
+            background-color: #1565c0;
+            color: white;
+            border: none;
+            padding: 10px;
+            width: 100%;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* Loading Spinner */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🌾 Smart Farmer AI</h1>
+    <p>Identify Diseases & Find Solutions</p>
+</header>
+
+<div class="container">
+
+    <!-- 1. Image Upload Section -->
+    <div class="section">
+        <h2>1. Upload Crop Image</h2>
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <p>📸 Click to take photo or upload</p>
+            <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="previewImage(event)">
+            <img id="imagePreview" src="" alt="Crop Preview">
+        </div>
+    </div>
+
+    <!-- 2. Voice Assistant Section -->
+    <div class="section">
+        <h2>2. Voice Assistant (Mother Tongue)</h2>
+        <select id="languageSelect" style="width: 100%; padding: 8px; margin-bottom: 10px;">
+            <option value="en-IN">English (India)</option>
+            <option value="te-IN">Telugu</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="ta-IN">Tamil</option>
+        </select>
+        <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()">
+            🎤 Tap to Speak
+        </button>
+        <p id="voiceText" style="margin-top: 10px; font-style: italic; color: #555;">"Tap and say: 'My leaves have yellow spots'"</p>
+    </div>
+
+    <!-- 3. AI Analysis -->
+    <button class="analyze-btn" onclick="analyzeDisease()">🤖 Analyze Disease with AI</button>
+    <div class="loader" id="loader"></div>
+
+    <!-- 4. Results Section (Hidden initially) -->
+    <div id="resultSection" class="section">
+        <h2>📋 AI Diagnosis Report</h2>
+        
+        <div class="result-card">
+            <h3>Disease Detected: <span style="color:red">Early Blight</span></h3>
+            <p><strong>Confidence:</strong> 94%</p>
+            <p><strong>Solution:</strong> Remove infected leaves immediately. Ensure proper drainage.</p>
+        </div>
+
+        <div class="result-card">
+            <h3>Recommended Pesticides/Fertilizers:</h3>
+            <div>
+                <span class="pesticide-tag">Mancozeb 75% WP</span>
+                <span class="pesticide-tag">Copper Oxychloride</span>
+                <span class="pesticide-tag">Urea (Fertilizer)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Nearby Store Locator -->
+    <div id="storeSection" class="section" style="display:none;">
+        <h2>📍 Nearby Stores (GROMORE)</h2>
+        <p>Buy recommended pesticides here:</p>
+        
+        <div class="store-item">
+            <div>
+                <div class="store-name">GROMORE Agri Store</div>
+                <div class="store-dist">📍 2.5 km away</div>
+            </div>
+            <a href="#" class="btn-call">Call</a>
+        </div>
+
+        <div class="store-item">
+            <div>
+                <div class="store-name">Krishi Mitra Shop</div>
+                <div class="store-dist">📍 4.0 km away</div>
+            </div>
+            <a href="#" class="btn-call">Call</a>
+        </div>
+    </div>
+
+    <!-- 6. Connect Expert -->
+    <div class="section">
+        <h2>👨‍🌾 Connect with Expert</h2>
+        <p>Not sure? Talk to a real agricultural scientist.</p>
+        <button class="expert-btn" onclick="alert('Connecting to Dr. Sharma (Agronomist)...')">📞 Call Expert Now</button>
+    </div>
+
+</div>
+
+<script>
+    // 1. Image Preview Logic
+    function previewImage(event) {
+        const reader = new FileReader();
+        reader.onload = function(){
+            const output = document.getElementById('imagePreview');
+            output.src = reader.result;
+            output.style.display = 'block';
+        };
+        reader.readAsDataURL(event.target.files[0]);
+    }
+
+    // 2. Voice Assistant Logic (Web Speech API)
+    const voiceBtn = document.getElementById('voiceBtn');
+    const voiceText = document.getElementById('voiceText');
+    let recognition;
+
+    if ('webkitSpeechRecognition' in window) {
+        recognition = new webkitSpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = function() {
+            voiceBtn.classList.add('listening');
+            voiceBtn.innerHTML = "🔴 Listening...";
+        };
+
+        recognition.onend = function() {
+            voiceBtn.classList.remove('listening');
+            voiceBtn.innerHTML = "🎤 Tap to Speak";
+        };
+
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            voiceText.innerText = "You said: " + transcript;
+            // In a real app, send this text to AI backend
+        };
+    } else {
+        voiceBtn.disabled = true;
+        voiceText.innerText = "Voice API not supported in this browser.";
+    }
+
+    function toggleVoice() {
+        const lang = document.getElementById('languageSelect').value;
+        recognition.lang = lang;
+        recognition.start();
+    }
+
+    // 3. AI Analysis Simulation
+    function analyzeDisease() {
+        const fileInput = document.getElementById('fileInput');
+        const loader = document.getElementById('loader');
+        const resultSection = document.getElementById('resultSection');
+        const storeSection = document.getElementById('storeSection');
+
+        if (fileInput.files.length === 0) {
+            alert("Please upload an image first!");
+            return;
+        }
+
+        // Show loader
+        loader.style.display = 'block';
+        resultSection.style.display = 'none';
+        storeSection.style.display = 'none';
+
+        // Simulate AI Processing Time (2 seconds)
+        setTimeout(() => {
+            loader.style.display = 'none';
+            resultSection.style.display = 'block';
+            const diseaseTitle = document.querySelector("#resultSection h3 span");
+
+    // Demo prediction
+    const prediction = Math.random();
+
+    if(prediction > 0.5){
+        diseaseTitle.innerText = "Healthy Leaf";
+        diseaseTitle.style.color = "green";
+    } else {
+        diseaseTitle.innerText = "Early Blight";
+        diseaseTitle.style.color = "red";
+    }
+
+    storeSection.style.display = 'block';
+
+}, 2000);
+            
+    }
+</script>
+
+</body>
+</html>
